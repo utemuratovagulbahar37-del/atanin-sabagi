@@ -1,0 +1,605 @@
+
+```html
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATANIN SABAGI</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; padding: 20px; margin: 0; }
+        .auth-container, .quiz-container { max-width: 600px; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin: 50px auto; }
+        .quiz-container { max-width: 750px; display: none; }
+        
+        h1, h2 { color: #1a73e8; text-align: center; margin-bottom: 25px; font-weight: 700; }
+        h1 { font-size: 24px; }
+        h2 { font-size: 20px; }
+
+        /* Forma elementlari stili */
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #3c4043; font-weight: 600; font-size: 14px; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid #dadce0; border-radius: 6px; font-size: 15px; box-sizing: border-box; transition: border-color 0.2s; }
+        .form-group input:focus { border-color: #1a73e8; outline: none; }
+        
+        .auth-toggle { text-align: center; margin-top: 15px; font-size: 14px; color: #5f6368; }
+        .auth-toggle span { color: #1a73e8; cursor: pointer; font-weight: 600; }
+
+        /* Progress va Taymer info stili */
+        .quiz-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .progress-text { font-size: 14px; color: #5f6368; font-weight: 600; }
+        .timer-text { font-size: 16px; color: #d93025; font-weight: 700; background: #fce8e6; padding: 4px 12px; border-radius: 20px; border: 1px solid #fad2cf; }
+        
+        .progress-container { background-color: #e9ecef; border-radius: 10px; height: 8px; width: 100%; margin-bottom: 20px; overflow: hidden; }
+        .progress-bar { background-color: #1a73e8; height: 100%; width: 0%; transition: width 0.3s ease; }
+        
+        .question-text { color: #202124; font-size: 18px; line-height: 1.6; margin-bottom: 20px; font-weight: 600; }
+        .option { display: block; background: #ffffff; padding: 14px 16px; margin: 12px 0; border: 2px solid #dadce0; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; font-size: 15px; color: #3c4043; }
+        .option:hover { background: #f8f9fa; border-color: #1a73e8; }
+        
+        .correct { background: #e6f4ea !important; border-color: #137333 !important; color: #137333; font-weight: 600; }
+        .incorrect { background: #fce8e6 !important; border-color: #c5221f !important; color: #c5221f; font-weight: 600; }
+        
+        button { width: 100%; background: #1a73e8; color: white; border: none; padding: 12px 28px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: 600; transition: background 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        button:hover { background: #1557b0; }
+        
+        .quiz-container button { width: auto; }
+
+        /* Natija oynasi stili */
+        #result-box { text-align: center; padding: 20px 0; }
+        .result-title { font-size: 26px; font-weight: 700; margin-bottom: 15px; color: #202124; }
+        .score-circle { width: 120px; height: 120px; border-radius: 50%; background: #e8f0fe; color: #1a73e8; font-size: 32px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; border: 4px solid #1a73e8; }
+        .score-details { font-size: 17px; color: #5f6368; line-height: 1.8; margin-bottom: 25px; }
+        .status-badge { display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 15px; margin-top: 10px; }
+        .badge-excellent { background: #e6f4ea; color: #137333; }
+        .badge-good { background: #fef7e0; color: #b06000; }
+        .badge-bad { background: #fce8e6; color: #c5221f; }
+        
+        .user-info { font-size: 14px; color: #5f6368; margin-bottom: 20px; font-weight: bold; border-bottom: 1px solid #dadce0; padding-bottom: 10px; display: flex; justify-content: space-between; }
+        .logout-btn { color: #c5221f; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="auth-container" id="auth-box">
+    <h1 id="auth-title">Tizimga Kirish</h1>
+    <form id="auth-form" onsubmit="handleAuth(event)">
+        <div class="form-group" id="name-group" style="display: none;">
+            <label for="user-name">Ism va Familiyangiz</label>
+            <input type="text" id="user-name" placeholder="Masalan: Ali Valiyev">
+        </div>
+        <div class="form-group">
+            <label for="user-login">Login (Foydalanuvchi nomi)</label>
+            <input type="text" id="user-login" required placeholder="Login kiriting">
+        </div>
+        <div class="form-group">
+            <label for="user-password">Parol</label>
+            <input type="password" id="user-password" required placeholder="Parol kiriting">
+        </div>
+        <button type="submit" id="auth-btn">Kirish</button>
+        <div class="auth-toggle" id="auth-toggle-text">
+            Sizda hisob yo'qmi? <span onclick="toggleAuthMode()">Ro'yxatdan o'tish</span>
+        </div>
+    </form>
+</div>
+
+<div class="quiz-container" id="quiz-container">
+    <div class="user-info">
+        <span id="welcome-user">Foydalanuvchi: </span>
+        <span class="logout-btn" onclick="logout()">Chiqish</span>
+    </div>
+    <h1>ATANIN SABAGI</h1>
+    
+    <div id="quiz-box">
+        <div class="quiz-meta">
+            <div class="progress-text" id="progress-text">Savol: 1 / 50</div>
+            <div class="timer-text" id="timer-text">Vaqt: 25 s</div>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        
+        <div class="question-text" id="question">Savol yuklanmoqda...</div>
+        <div id="options"></div>
+    </div>
+    
+    <div id="result-box" style="display: none;">
+        <div class="result-title">Test Yakunlandi!</div>
+        <div class="score-circle" id="score-circle">0/50</div>
+        <div class="score-details" id="score-details"></div>
+        <button onclick="restartQuiz()">Testni qayta boshlash</button>
+    </div>
+</div>
+
+<script>
+    // 50 ta savol bazasi
+    const quizData = [
+        {
+            question: "1. O’rnatilgan tizimlarlarda ishlatiladigan dasturlar to’g’ri ko’rsatilgan javobni ko’rsating?",
+            options: ["A) Hammasi javoblar to’g’ri", "B) C, C", "C) Java, C++", "D) Java, Assembly"],
+            correct: "A) Hammasi javoblar to’g’ri"
+        },
+        {
+            question: "2. Dasturda belgilangan shartning bajarilishiga qarab o‘tishlarni tashkil etilishiga javob beradigan komanda tu’ri?",
+            options: ["A) Shartli o‘tishli komanda", "B) Shartsiz o‘tishli komanda", "C) Sikllarni  tashkil qilish komandalari", "D) To’g’ri javob berilmagan"],
+            correct: "A) Shartli o‘tishli komanda"
+        },
+        {
+            question: "3. Dasturda yo‘naltirilgan belgi asosida o‘tishlarni tashkil qilishga jvob beradigan komanda?",
+            options: ["A) Hamma javoblar to’g’ri", "B) Sikllarni  tashkil qilish komandalari", "C) Shartsiz o‘tishli komanda", "D) Shartli o‘tishli komanda"],
+            correct: "C) Shartsiz o‘tishli komanda"
+        },
+        {
+            question: "4. Potensiometr orqali bajarilishi mumkin bo‘lgan to‘g‘ri amallar javobini toping?",
+            options: ["A) Temperaturani o‘lchash, namlik darajasini aniqlash", "B) Dinamikni ovozini ko‘tarish yoki tushurish, svetodiod yorug‘ligini boshqarish va h.k", "C) Undan yorug‘lik manbaini hosil qilish mumkin", "D) Radio to‘lqinlarni qabul qilish va uzatish"],
+            correct: "B) Dinamikni ovozini ko‘tarish yoki tushurish, svetodiod yorug‘ligini boshqarish va h.k"
+        },
+        {
+            question: "5. ... – bu pinlar yordamida qurilmalardan raqamli signal qabul qilinadi.",
+            options: ["A) A1...A5", "B) 0,...,13", "C) A0…A5", "D) 9, 10, 13"],
+            correct: "B) 0,...,13"
+        },
+        {
+            question: "6. Arduino Uno platasida reset qanday vazifa bajaradi?",
+            options: ["A) Arduino platasiga manba berilganligini kо‘rsatadi", "B) Sketch ishlayotgan vaqtida hammasi tо‘g‘ri ishlayotganligini kо‘rsatadi", "C) Arduino platasini qaytadan ishga tushirish, sizning dasturingizni takroran ishga tushirishga olib keladi", "D) Axborotlarni uzatishni indikatsiyalashga ishlatiladi, agarda bu dasturda keltirilgan bо‘lsa"],
+            correct: "C) Arduino platasini qaytadan ishga tushirish, sizning dasturingizni takroran ishga tushirishga olib keladi"
+        },
+        {
+            question: "7. ATMega328 mikrokontrollerining asosiy xususiyatlari to‘g‘ri keltirilgan javobni tanlang",
+            options: ["A) Dasturiy buyruqlar uchun 328kBayt flash xotirasiga ega, 8 bitga asoslangan tizimda ishlaydi, Ulanishi mumkin bo‘lgan tok manbasi: 1.8 - 5.5V", "B) Dasturiy buyruqlar uchun 32kBayt flash xotirasiga ega, 8 bitga asoslangan tizimda ishlaydi, Ulanishi mumkin bo‘lgan tok manbasi: 1.8 - 5.5V", "C) Dasturiy buyruqlar uchun 64kBayt flash xotirasiga ega, 8 bitga asoslangan tizimda ishlaydi, Ulanishi mumkin bo‘lgan tok manbasi: 1.8 - 220V", "D) Dasturiy buyruqlar uchun 2kBayt flash xotirasiga ega, 8 bitga asoslangan tizimda ishlaydi, Ulanishi mumkin bo‘lgan tok manbasi: 1 - 5V"],
+            correct: "B) Dasturiy buyruqlar uchun 32kBayt flash xotirasiga ega, 8 bitga asoslangan tizimda ishlaydi, Ulanishi mumkin bo‘lgan tok manbasi: 1.8 - 5.5V"
+        },
+        {
+            question: "8. Yumshoq real vaqt tizimi (soft real-time system) –",
+            options: ["A) tashqi hodisalarga kafolatlangan javob vaqti (uskunadan uzilish)", "B) vaqt kechikishlari o‘rtacha miqdorlari bilan o‘rnatiladilar", "C) vaqt chegaralanishlari bajarilmasligi tizimni biror maqsadga qaratilgan funksiyani falokatli natijalarga olib keladigan real vaqt tizimi", "D) tashqi ta’sir va hodisalarga ma’lum vaqt intervalida javob berolmasligi tizimning ishlashining to‘la rad etilishiga va qo‘yilgan muammoni yechilmasligiga olib kelishi mumkin"],
+            correct: "B) vaqt kechikishlari o‘rtacha miqdorlari bilan o‘rnatiladilar"
+        },
+        {
+            question: "9. … – Linux yadrosiga asoslangan kommunikatorlar, planshetli kompyuterlar, elektron kitoblar, raqamli musiqa uskunalari, qo‘l soatlari, netbuklar va smartbuklar uchun portativ (tarmoqli) operatsion tizimdir",
+            options: ["A) Doppix", "B) Android", "C) Windows", "D) Unix"],
+            correct: "B) Android"
+        },
+        {
+            question: "10. Tovushni hosil qilishning eng oddiy varianti …dan foydalanishdir. Nuqtalar o’rnida tushib qoldirilgan qurilmani toping?",
+            options: ["A) Pezonurlatgich", "B) led", "C) 8x8 matritsa", "D) Potensiometr"],
+            correct: "A) Pezonurlatgich"
+        },
+        {
+            question: "11. Potensiometr – bu …",
+            options: ["A) rekombinasiyasi, р-n o‘tish to‘g‘ri ulanganda kuzatiladigan yonib o‘chuvchi qurilma", "B) arduino kabi mikrokontrollerdan foydalanishda o‘zgaruvchan kirishni yaratishning ajoyib va sodda usuli", "C) elektr energiyasini nokogeren yo‘rug‘lik nuriga aylantiradigan, bitta р-n o‘tishga ega bo‘lgan yarim o‘tkazgichli asbob", "D) nurlanayotgan yo‘rug‘lik to‘lqin uzunligi  kvant energiyasini aniqlaydigan qurilma"],
+            correct: "B) arduino kabi mikrokontrollerdan foydalanishda o‘zgaruvchan kirishni yaratishning ajoyib va sodda usuli"
+        },
+        {
+            question: "12. Arduino – bu…",
+            options: ["A) tizimlar ichida o‘rnatilgan tizim tushunchasi, plata, operatsion tizimlar bilan ishlash va antiviruslar bilan ishlashda qo‘llaniluvchi soha deya tushinishimiz mumkin", "B) o‘rnatilgan tizimlar qurilmalar va dasturiy ta’minotining keng qo‘llanilishi jihatdan shaxsiy kompyuterlarga qaraganda ancha chegaralangan va faqat maxsus vazifalarni bajarish uchun loyihalashtirilgan", "C) kichik hajmdagi proyektlarni yaratish, turli robototexnika qismlarini yoki kichik o‘lchamdagi robototexnikada foydalanish uchun mo‘ljallangan plata hisoblanadi berilgan vaqt intervalida bajarilishi maqbul xisoblanadigan real vaqt tizimi", "D) berilgan vaqt intervalida bajarilishi maqbul xisoblanadigan real vaqt tizimi"],
+            correct: "C) kichik hajmdagi proyektlarni yaratish, turli robototexnika qismlarini yoki kichik o‘lchamdagi robototexnikada foydalanish uchun mo‘ljallangan plata hisoblanadi berilgan vaqt intervalida bajarilishi maqbul xisoblanadigan real vaqt tizimi"
+        },
+        {
+            question: "13. Qattiq real vaqt tizimi bu...",
+            options: ["A) Vaqt chegaralanishlari bajarilmasligi tizimni biror maqsadga qaratilgan funksiyani falokatli natijalarga olib keladigan real vaqt tizimi", "B) Vaqt kechikishlari o‘rtacha miqdorlar bilan o‘rnatiladilar", "C) Berilgan vaqt intervalida bajarilishi maqbul hisoblanadigan real vaqt tizimi", "D) Vazifani tez bajarishi kerak bo‘lgan real vaqt tizimlari"],
+            correct: "A) Vaqt chegaralanishlari bajarilmasligi tizimni biror maqsadga qaratilgan funksiyani falokatli natijalarga olib keladigan real vaqt tizimi"
+        },
+        {
+            question: "14. ... – bu pinlar yordamida qurilmalardan analog signal qabul qilinadi. Nuqtalar o’rniga javoblardan qaysi biri mos keladi?",
+            options: ["A) 9, 10, 11", "B) A0…A5", "C) A1...A6", "D) 3, 5, 6"],
+            correct: "B) A0…A5"
+        },
+        {
+            question: "15. Aslida Arduino sotuv markasi bo‘lib, uning tarkibiga ... lar kiradi.",
+            options: ["A) Arduino Uno, Arduino Nano, Arduino R32", "B) Arduino Pro, Arduino Nano, Arduino Black3", "C) Arduino Uno, Arduino Mega, Arduino Leonardo", "D) Arduino Ethernet, Arduino RS232, Arduino LiPad"],
+            correct: "C) Arduino Uno, Arduino Mega, Arduino Leonardo"
+        },
+        {
+            question: "16. Raqamli kirish/chiqishda foydalaniladigan funksiyalar berilgan qatorni ko‘rsating?",
+            options: ["A) digitalRead()", "B) pinMode()", "C) analogReference()", "D) pulseIn()"],
+            correct: "A) digitalRead()"
+        },
+        {
+            question: "17. O'rnatilgan tizimning xususiyati",
+            options: ["A) real vaqtda (yoki shunchaki real vaqtda) ishlash zarurati mavjudligidan iborat", "B) katta hajmdagi ma'lumotlarni qayta ishlash", "C) faqat foydalanuvchi ishtirokida ishlash qobiliyati", "D) xavfsiz ulanishni ta'minlaydigan https protokoli orqali ma'lumotlarni shifrlash qobiliyati"],
+            correct: "A) real vaqtda (yoki shunchaki real vaqtda) ishlash zarurati mavjudligidan iborat"
+        },
+        {
+            question: "18. O'rnatilgan qurilmalardagi barcha elektron uskunalari qayerda joylashgan?",
+            options: ["A) USB flesh-diskida", "B) Bortda", "C) Kadrda", "D) Xotirada"],
+            correct: "B) Bortda"
+        },
+        {
+            question: "19. O’rnatilgan tizimlar arxitekturasi - bu …",
+            options: ["A) axborotni mayda qismlarga bo’lingan holda bajarilishini ko’rsatmaydigan, o’rnatilgan qurilmalar abstraktsiyasidir", "B) axborotni mayda qismlarga bo’lingan holda bajarilishini ko’rsatadigan, o’rnatilgan qurilmalar abstraktsiyasidir", "C) dasturiy vositani mayda qismlarga bo’lingan holda bajarilishini ko’rsatadigan, o’rnatilgan qurilmalar abstraktsisidir", "D) dasturiy komplekslar yig’indisidir"],
+            correct: "B) axborotni mayda qismlarga bo’lingan holda bajarilishini ko’rsatadigan, o’rnatilgan qurilmalar abstraktsiyasidir"
+        },
+        {
+            question: "20. Quyidagilardan qaysi biri real vaqt tizmida ishlaydi?",
+            options: ["A) smartfonlar", "B) aviabiletlarni rezerv qilish tizmlari", "C) mobil hisoblash tizimlari", "D) barcha hisoblash tizmlari"],
+            correct: "B) aviabiletlarni rezerv qilish tizmlari"
+        },
+        {
+            question: "21. Mikrokontroller bu-",
+            options: ["A) Raqamli-analog o’zgartiruvchi qurilma", "B) (Metropolitan Area Network)", "C) mikroprotsessor elementlar bazasida ishlovchi controller", "D) analog-raqamli o’zgartiruvchi qurilma"],
+            correct: "C) mikroprotsessor elementlar bazasida ishlovchi controller"
+        },
+        {
+            question: "22. ….. – foydalanuvchining tizimga o’zini tanitish jarayonidir. Nuqtalar o’rniga mos so’zni qo’ying",
+            options: ["A) Identifikatsiya", "B) Autentifikatsiya", "C) Kirish", "D) Klassifikatsiya"],
+            correct: "B) Autentifikatsiya"
+        },
+        {
+            question: "23. Foydalanuvchi bilan qurilma o’rtasidagi aloqani ta’minlab beruvchi muhit qanday nomlanadi?",
+            options: ["A) Dastur", "B) Foydalanuvchi interfeysi", "C) Drayver", "D) Interpretator"],
+            correct: "B) Foydalanuvchi interfeysi"
+        },
+        {
+            question: "24. Arduino unoda operativ xotira qurilmasi hajmi __ ga teng. Tushib qolgan qiymatni toping?",
+            options: ["A) 32mbayt", "B) 2mbayt", "C) 2kbayt", "D) 32kbayt"],
+            correct: "C) 2kbayt"
+        },
+        {
+            question: "25. Ma'lumotlarning bir marta yozilishi va faqat o'qilishi mumkin bo'lgan xotira qurilmasi. Gap qaysi xotira haqica ketmoqda?",
+            options: ["A) ROM", "B) RAM", "C) KESH", "D) RON"],
+            correct: "A) ROM"
+        },
+        {
+            question: "26. ATMEL kompaniyasi qaysi mikrokontrollerlarni ishlab chiqaradi",
+            options: ["A) PIC", "B) 8051", "C) AVR", "D) STM"],
+            correct: "C) AVR"
+        },
+        {
+            question: "27. Arduino muhitida yozilgan dastur nima deb ataladi?",
+            options: ["A) Sketch", "B) Updater", "C) Class", "D) loyiha"],
+            correct: "A) Sketch"
+        },
+        {
+            question: "28. VBB ning tarqatmasi qanday bo’ladi?",
+            options: ["A) Virtual BlackBoard", "B) Virtual BlueBoard", "C) Virtual BreadBoard", "D) Virtual BigBoard"],
+            correct: "C) Virtual BreadBoard"
+        },
+        {
+            question: "29. delay(500) qavs ichidagi 500 nimani anglatadi?",
+            options: ["A) 5 sekundni", "B) 5000 millisekundni", "C) 0,5 sekundni", "D) 5 Msekundni"],
+            correct: "C) 0,5 sekundni"
+        },
+        {
+            question: "30. Ardroid so’zining ma’nosi qanday?",
+            options: ["A) grekcha so‘z bo‘lib - “odam” va “druid” ya’ni, odamsifat druid maʼnosini ifoda etadi", "B) yunoncha so‘z bo‘lib, ikki bo‘g‘ini - “erkak” va “o‘xshash” ya’ni, odamsifat robot maʼnosini ifoda etadi", "C) yunoncha so‘z bo‘lib, ikki bo‘g‘ini - “inson” va “o’xsash” ya’ni, insonga o’xshash maʼnosini ifoda etadi", "D) yunoncha so‘z bo‘lib, “odam” ya’ni, robot odam maʼnosini ifoda etadi"],
+            correct: "B) yunoncha so‘z bo‘lib, ikki bo‘g‘ini - “erkak” va “o‘xshash” ya’ni, odamsifat robot maʼnosini ifoda etadi"
+        },
+        {
+            question: "31. Pezonurlatgichning vazifasi qanday?",
+            options: ["A) Tovushni hosil qilish", "B) Ranglar bilan ishlash", "C) Kuchlanishni boshqaradi", "D) Yorug’lik chiqaradi"],
+            correct: "A) Tovushni hosil qilish"
+        },
+        {
+            question: "32. Dasturlar va ma’lumotlarni saqlash uchun bitta xotira bo’shlig’i qo’llanilgan tuzilish qanday ataladi?",
+            options: ["A) Monolit arxitektura", "B) Fon Neyman arxitekturasi", "C) Garvard arxitekturasi", "D) Mijoz-server arxitekturasi"],
+            correct: "B) Fon Neyman arxitekturasi"
+        },
+        {
+            question: "33. Dasturlar xotirasi va ma’lumotlar xotirasi o’zaro ajratilgan hamda har biri o’zining manzilli bo’shlig’i va kirish usullariga ega bo’lgan tarzda yaratilgan tuzilish qanday ataladi?",
+            options: ["A) Monolit arxitektura", "B) Mijoz-server arxitekturasi", "C) Garvard arxitekturasi", "D) Fon Neyman arxitekturasi"],
+            correct: "C) Garvard arxitekturasi"
+        },
+        {
+            question: "34. Operativ va kontroller orasidagi o’z-aro ma’lumotlar uzatish uchun xizmak qiluvchilarni ko’rsating?",
+            options: ["A) Uzilishlar nazoratchisi", "B) Shinalar", "C) Perefirik qurilmalar", "D) Kontrollerlar"],
+            correct: "B) Shinalar"
+        },
+        {
+            question: "35. Kiritish-chiqarish tizimi bu…",
+            options: ["A) operatsion tizimning fizik moslama bilan ishlashiga imkon beradigan dastur", "B) kompyuterga ulangan tashqi qurilmalarni boshqarishni ta'minlaydigan operatsion tizimning bir qismi", "C) tashqi qurilmalar adapterlarini boshqarishni qo'llab-quvvatlaydigan va bir xil protsessorga ega bo'lgan kompyuterlar o'rtasida operatsion tizimlarning portativligini ta'minlash uchun standart interfeysni ifodalovchi kompyuter dasturining bir qismi.", "D) ushbu qurilma yoki uskunaning ishlashi uchun mas'ul bo'lgan dastur, bu kompyuter va qurilma o'rtasidagi aloqani ta'minlaydi"],
+            correct: "B) kompyuterga ulangan tashqi qurilmalarni boshqarishni ta'minlaydigan operatsion tizimning bir qismi"
+        },
+        {
+            question: "36. O'rnatilgan tizimlar ularning ishlash va funksional talablari asosida to'rt toifaga bo'linadi. Bular qaysilar?",
+            options: ["A) Real vaqt O’T (Real-time embedded systems), Tarmoqli O’T (Networked embedded systems), Mobil O’T (Mobile embedded systems), Arduino IDE", "B) Mustaqil ishlaydigan O’T (Stand-alone embedded systems), Real vaqt O’T (Real-time embedded systems), Tarmoqli O’T (Networked embedded systems), Mobil O’T (Mobile embedded systems)", "C) Tarmoqli O’T (Networked embedded systems), Mobil O’T (Mobile embedded systems), Arduino IDE, Qattiq real vaqt tizimi", "D) Mobil O’T (Mobile embedded systems), Arduino IDE, Qattiq real vaqt tizimi, Yumshoq real vaqt tizimi"],
+            correct: "B) Mustaqil ishlaydigan O’T (Stand-alone embedded systems), Real vaqt O’T (Real-time embedded systems), Tarmoqli O’T (Networked embedded systems), Mobil O’T (Mobile embedded systems)"
+        },
+        {
+            question: "37. O’rnatilgan tizimlarni loyihalashning Spiral modeli ta’rifini qanday?",
+            options: ["A) Bunda rivojlanishning bosqichma-bosqich amalga oshish jarayoni ko’rsatilib, natijalar keyingi bosqichga zamin yaratadi", "B) Bunda rejalashtirish va jarayonni oldindan va sistema rivojlanish davrida amalga oshirish shart emas", "C) Bu modelda rivojlanish jarayonlari turli bosqichlarda amalga oshiriladi va erishilgan fikr-mulohazalar jarayon mobaynida birlashtiriladi", "D) Bu modelda maxsus resurslari ko’rsatib o’tiladi, ammo rivojlanish boshlanguncha rasmiy jarayonlarda ko’rsatilishi shart emas"],
+            correct: "C) Bu modelda rivojlanish jarayonlari turli bosqichlarda amalga oshiriladi va erishilgan fikr-mulohazalar jarayon mobaynida birlashtiriladi"
+        },
+        {
+            question: "38. ...- bir dasturni bajarilishini hozirgi vaqtida yanada muhimroq boshqa dasturni tezroq bajarish maqsadida vaqtincha to’xtatiladi.",
+            options: ["A) Elektron pochta", "B) Stop", "C) Pause", "D) Uzilish"],
+            correct: "D) Uzilish"
+        },
+        {
+            question: "39. Foydalanuvchi bilan qurilma o’rtasidagi aloqani ta’minlab beruvchi muhit qanday nomlanadi?",
+            options: ["A) Dastur", "B) Foydalanuvchi interfeysi", "C) Drayver", "D) Interpretator"],
+            correct: "B) Foydalanuvchi interfeysi"
+        },
+        {
+            question: "40. Nosozliklarni tuzatish degani nima?",
+            options: ["A) Ma'lumotlarni yoki ma'lum bir kompyuter dasturini ramziy shaklda amalga oshirish usuli, masalan, manba kodi, ob'ekt kodi yoki mashina kodi", "B) Bu o'rnatilgan dasturiy ta'minot versiyasidan foydalangan holda tizimning modeli yoki prototipida ko'rsatilgan parametrlarni taqdim etish imkoniyatini tekshirishdan iborat bo'lgan o'rnatilgan sinflarni boshqarish tizimlarini ishlab chiqish tsiklining asosiy elementi.", "C) Muayyan vazifani bajarishda harakatlar ketma-ketligini belgilaydigan aniq belgilangan qoidalarning cheklangan to'plami", "D) Bu tizimda alohida funktsiyani bajaradigan yopiq qism, kombinatsiya yoki element. Komponent - bu ishlatilgan dasturiy ta'minot tomonidan belgilangan qoidalarga muvofiq ishlab chiqilgan buyruqlar to'plami"],
+            correct: "B) Bu o'rnatilgan dasturiy ta'minot versiyasidan foydalangan holda tizimning modeli yoki prototipida ko'rsatilgan parametrlarni taqdim etish imkoniyatini tekshirishdan iborat bo'lgan o'rnatilgan sinflarni boshqarish tizimlarini ishlab chiqish tsiklining asosiy elementi."
+        },
+        {
+            question: "41. Umumiy hisoblash, boshqariladigan tizimlar, signalni qayta ishlash, aloqa va tarmoqni tuzish bular nimalar?",
+            options: ["A) O’rnatilgan tizimlar asosiy elementlari", "B) O’rnatilgan tizimlar turlari", "C) O’rnatilgan tizimlar asosiy guruhlari", "D) O’rnatilgan tizimlar arxitekturasi"],
+            correct: "C) O’rnatilgan tizimlar asosiy guruhlari"
+        },
+        {
+            question: "42. O’rnatilgan tizimlarni loyihalashning Waterfall modeli…",
+            options: ["A) Bu modelda maxsus resurslari ko’rsatib o’tiladi, ammo rivojlanish boshlanguncha rasmiy jarayonlarda ko’rsatilishi shart emas", "B) Bunda rivojlanishning bosqichma-bosqich amalga oshish jarayoni ko’rsatilib, natijalar keying bosqichga zamin yaratadi", "C) Bunda rejalashtirish va jarayonni oldindan va sistema rivojlanish davrida amalga oshirish shart emas", "D) Bu modelda rivojlanish jarayonlari turli bosqichlarda amalga oshiriladi va erishilgan fikr-mulohazalar jarayon mobaynida birlashtiriladi"],
+            correct: "B) Bunda rivojlanishning bosqichma-bosqich amalga oshish jarayoni ko’rsatilib, natijalar keying bosqichga zamin yaratadi"
+        },
+        {
+            question: "43. Arduinoda “boot loader” nima?",
+            options: ["A) Dasturlash tili", "B) Mikrokontroller yuklovchi", "C) Analog signal yuklovchi", "D) Raqamli signal yuklovchi"],
+            correct: "B) Mikrokontroller yuklovchi"
+        },
+        {
+            question: "44. Yozilgan kod tarkibi va ushbu kodni kontrollerga yuklash uchun….dan foydalaniladi. Nuqtalar o’rniga kerakli so’zni qo’ying.",
+            options: ["A) USB-UART ko’prigi", "B) Arduino IDE", "C) USB kabel", "D) AVR-GCC kompilyator"],
+            correct: "B) Arduino IDE"
+        },
+        {
+            question: "45. Arduino uchun dasturning bazaviy strukturasi kamida ikkita majburiy qismdan tarkib topadi. Ularni ko’rsating?",
+            options: ["A) Setup(), loop()", "B) Switch (var), break()", "C) digitalPin, analogPin", "D) serialBegin, SerialPrint"],
+            correct: "A) Setup(), loop()"
+        },
+        {
+            question: "46. Arduinoda vaqt bilan ishlashda qo’llaniladigan funktsiyalarni ko’rsating?",
+            options: ["A) delay()", "B) barcha javob tog’ri", "C) millis ()", "D) micros()"],
+            correct: "B) barcha javob tog’ri"
+        },
+        {
+            question: "47. Murakkab o‘rnatilgan tizimlar afzalliklari nimadan iborat?",
+            options: ["A) Ma’lumotlarni qayta ishlash imkoniyati mavjudligi", "B) Faqat bir marta ma’lumot qayta ishlaydi", "C) Real vaqt ichida ishning bajarilishi", "D) Bir dasturni bir necha marta takrorlamaydi"],
+            correct: "C) Real vaqt ichida ishning bajarilishi"
+        },
+        {
+            question: "48. Kutish rejimida mikrokontrollerni qaysi moduli ishlashni tugatadi?",
+            options: ["A) markaziy protsessor", "B) Taymer", "C) uzilishlar bloki", "D) Taymer 2"],
+            correct: "A) markaziy protsessor"
+        },
+        {
+            question: "49. Mikrokontroller tarkibidagi ARO‘(Analog-raqamli o‘zgartirgich) nima vazifani bajaradi?",
+            options: ["A) Raqamli signallar bilan ishlaydi", "B) Signalni diskretlaydi", "C) Analog signalni raqamli signalga aylantirib beradi", "D) raqamli signalni analog signalga aylantirib beradi"],
+            correct: "C) Analog signalni raqamli signalga aylantirib beradi"
+        },
+        {
+            question: "50. Arduinoda dastur 2 qismdan, yaʼni 2 qism dasturdan tashkil topadi. Bular qaysilar?",
+            options: ["A) Case va If", "B) Setup va Loop", "C) While va for", "D) Setup va Void"],
+            correct: "B) Setup va Loop"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedAnswer = null;
+    let isRegisterMode = false;
+    let currentUser = null;
+    
+    // Taymer uchun o'zgaruvchilar
+    let timeLeft = 25;
+    let timerInterval = null;
+
+    // Elementlarni yuklash
+    const authBox = document.getElementById("auth-box");
+    const quizContainer = document.getElementById("quiz-container");
+    const authTitle = document.getElementById("auth-title");
+    const nameGroup = document.getElementById("name-group");
+    const authBtn = document.getElementById("auth-btn");
+    const authToggleText = document.getElementById("auth-toggle-text");
+    const welcomeUserEl = document.getElementById("welcome-user");
+    
+    const quizBox = document.getElementById("quiz-box");
+    const resultBox = document.getElementById("result-box");
+    const progressTextEl = document.getElementById("progress-text");
+    const progressBarEl = document.getElementById("progress-bar");
+    const timerTextEl = document.getElementById("timer-text");
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const scoreCircleEl = document.getElementById("score-circle");
+    const scoreDetailsEl = document.getElementById("score-details");
+
+    // Rejimni o'zgartirish (Kirish <-> Ro'yxatdan o'tish)
+    function toggleAuthMode() {
+        isRegisterMode = !isRegisterMode;
+        if(isRegisterMode) {
+            authTitle.innerText = "Ro'yxatdan O'tish";
+            nameGroup.style.display = "block";
+            authBtn.innerText = "Ro'yxatdan o'tish";
+            authToggleText.innerHTML = "Sizda allaqachon hisob bormi? <span onclick='toggleAuthMode()'>Tizimga kirish</span>";
+        } else {
+            authTitle.innerText = "Tizimga Kirish";
+            nameGroup.style.display = "none";
+            authBtn.innerText = "Kirish";
+            authToggleText.innerHTML = "Sizda hisob yo'qmi? <span onclick='toggleAuthMode()'>Ro'yxatdan o'tish</span>";
+        }
+    }
+
+    // Login va Ro'yxatdan o'tish jarayoni
+    function handleAuth(event) {
+        event.preventDefault();
+        const name = document.getElementById("user-name").value.trim();
+        const login = document.getElementById("user-login").value.trim();
+        const pass = document.getElementById("user-password").value.trim();
+
+        let users = JSON.parse(localStorage.getItem("quiz_users")) || {};
+
+        if (isRegisterMode) {
+            if(!name) { alert("Iltimos, ism va familiyangizni kiriting!"); return; }
+            if(users[login]) { alert("Bu login band! Boshqa login tanlang."); return; }
+            
+            users[login] = { name: name, password: pass };
+            localStorage.setItem("quiz_users", JSON.stringify(users));
+            alert("Muvaffaqiyatli ro'yxatdan o'tdingiz! Endi kirishingiz mumkin.");
+            toggleAuthMode();
+        } else {
+            if(users[login] && users[login].password === pass) {
+                currentUser = users[login];
+                sessionStorage.setItem("current_quiz_user", JSON.stringify(currentUser));
+                startQuizSession();
+            } else {
+                alert("Login yoki parol xato!");
+            }
+        }
+    }
+
+    // Sahifa yuklanganda sessiyani tekshirish
+    window.onload = function() {
+        const savedUser = sessionStorage.getItem("current_quiz_user");
+        if(savedUser) {
+            currentUser = JSON.parse(savedUser);
+            startQuizSession();
+        }
+    }
+
+    function startQuizSession() {
+        authBox.style.display = "none";
+        quizContainer.style.display = "block";
+        welcomeUserEl.innerText = `Foydalanuvchi: ${currentUser.name}`;
+        loadQuestion();
+    }
+
+    function logout() {
+        sessionStorage.removeItem("current_quiz_user");
+        location.reload();
+    }
+
+    // TAYMER LOGIKASI
+    function startTimer() {
+        timeLeft = 25;
+        timerTextEl.innerText = `Vaqt: ${timeLeft} s`;
+        timerTextEl.style.color = "#d93025";
+        timerTextEl.style.background = "#fce8e6";
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerTextEl.innerText = `Vaqt: ${timeLeft} s`;
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                autoTimeOut(); // Vaqt tugaganda avtomatik o'tish
+            }
+        }, 1000);
+    }
+
+    // Vaqt tugaganda bajariladigan funksiya
+    function autoTimeOut() {
+        selectedAnswer = "VAQT_TUGADI";
+        let correctAnswer = quizData[currentQuestionIndex].correct;
+
+        // To'g'ri javobni ko'rsatish
+        const allOptions = document.querySelectorAll('.option');
+        allOptions.forEach(opt => {
+            opt.style.pointerEvents = 'none';
+            if (opt.innerText === correctAnswer) {
+                opt.classList.add("correct");
+            }
+        });
+
+        // 1.5 sekund ko'rsatib turib, keyingi savolga o'tkazish
+        setTimeout(() => {
+            nextQuestion();
+        }, 1500);
+    }
+
+    // TEST SAVOLLARINI YUKLASH
+    function loadQuestion() {
+        selectedAnswer = null;
+        let currentQuestion = quizData[currentQuestionIndex];
+        
+        progressTextEl.innerText = `Savol: ${currentQuestionIndex + 1} / ${quizData.length}`;
+        let progressPercent = ((currentQuestionIndex) / quizData.length) * 100;
+        progressBarEl.style.width = `${progressPercent}%`;
+        
+        questionEl.innerText = currentQuestion.question;
+        optionsEl.innerHTML = "";
+        
+        currentQuestion.options.forEach(option => {
+            const div = document.createElement("div");
+            div.innerText = option;
+            div.classList.add("option");
+            div.onclick = () => selectOption(option, div);
+            optionsEl.appendChild(div);
+        });
+
+        startTimer(); // Taymerni ishga tushirish
+    }
+
+    // VARIANT TANLANGANDA
+    function selectOption(selected, element) {
+        if (selectedAnswer !== null) return; 
+        
+        clearInterval(timerInterval); // Taymerni to'xtatish
+        selectedAnswer = selected;
+        let correctAnswer = quizData[currentQuestionIndex].correct;
+        
+        if (selected === correctAnswer) {
+            score++;
+            element.classList.add("correct");
+        } else {
+            element.classList.add("incorrect");
+            const allOptions = document.querySelectorAll('.option');
+            allOptions.forEach(opt => {
+                if (opt.innerText === correctAnswer) {
+                    opt.classList.add("correct");
+                }
+            });
+        }
+        
+        const allOptions = document.querySelectorAll('.option');
+        allOptions.forEach(opt => opt.style.pointerEvents = 'none');
+        
+        // AVTOMATIK KEYINGI SAVOLGA O'TISH (1 sekundlik kechikish bilan)
+        setTimeout(() => {
+            nextQuestion();
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            clearInterval(timerInterval);
+            progressBarEl.style.width = "100%";
+            showResults();
+        }
+    }
+
+    function showResults() {
+        quizBox.style.display = "none";
+        resultBox.style.display = "block";
+        
+        scoreCircleEl.innerText = `${score}/${quizData.length}`;
+        let percent = Math.round((score / quizData.length) * 100);
+        
+        let badgeClass = "";
+        let statusText = "";
+        
+        if(percent >= 85) {
+            badgeClass = "badge-excellent";
+            statusText = "A'lo darajada! 🌟 O'rnatilgan tizimlarni juda yaxshi bilasiz.";
+        } else if(percent >= 60) {
+            badgeClass = "badge-good";
+            statusText = "Yaxshi natija! 👍 Bilimlaringizni yanada mustahkamlang.";
+        } else {
+            badgeClass = "badge-bad";
+            statusText = "Qayttan bir kor Atanin sabagin. OKI OKI JANE OKI.";
+        }
+
+        scoreDetailsEl.innerHTML = `
+            Hurmatli <strong>${currentUser.name}</strong>!<br>
+            Sizning umumiy ko'rsatkichingiz: <strong>${percent}%</strong><br>
+            <span class="status-badge ${badgeClass}">${statusText}</span>
+        `;
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        quizBox.style.display = "block";
+        resultBox.style.display = "none";
+        loadQuestion();
+    }
+</script>
+
+</body>
+</html>
+
+```
